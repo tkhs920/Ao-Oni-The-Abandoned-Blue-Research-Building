@@ -71,7 +71,7 @@ function createSymbolTex(symbol, bg = '#4f555c', fg = '#ffffff') {
   return new THREE.CanvasTexture(c);
 }
 
-// === 2. BGM・効果音システム（ファイル不要） ===
+// === 2. BGM・効果音システム ===
 let audioCtx = null;
 let bgmTimer = null;
 let bgmStep = 0;
@@ -142,27 +142,29 @@ function stopChaseBGM() {
   if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
 }
 
-// === 3. 基本セットアップ ===
+// === 3. 基本セットアップ（より暗く、ホラー感をアップ） ===
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x050508);
-scene.fog = new THREE.FogExp2(0x050508, 0.056);
+scene.background = new THREE.Color(0x020204);
+scene.fog = new THREE.FogExp2(0x020204, 0.075); // 霧を濃くして暗く不気味に
 
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 120);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 
-const ambientLight = new THREE.AmbientLight(0x60625a, 1.18);
+// 環境光を暗く調整
+const ambientLight = new THREE.AmbientLight(0x30322c, 0.65);
 scene.add(ambientLight);
 
-const flashlight = new THREE.SpotLight(0xfff5e0, 4.4, 34, Math.PI / 4.2, 0.5, 0.9);
+// 懐中電灯も少し狭く暗くしてホラー度アップ
+const flashlight = new THREE.SpotLight(0xfff0d0, 3.2, 26, Math.PI / 4.8, 0.6, 1.0);
 camera.add(flashlight);
 camera.add(flashlight.target);
 flashlight.target.position.set(0, 0, -1);
 scene.add(camera);
 let flashlightOn = true;
 
-// === 4. 全5階（B2F〜3F）の広大なマップデータ（11×11） ===
+// === 4. 全5階（B2F〜3F）のマップデータ（11×11） ===
 const tileSize = 4;
 const floorsData = [
   {
@@ -210,15 +212,13 @@ const floorsData = [
   {
     name: '1F（管理フロア・暗号ロック）',
     goal: '1F：メモから4桁の暗号を探し、端末に入力して2Fへ',
-    memoText: '【保安日誌 10/14】<br>管理室のパスコードは毎年変えている。<br>今年のコードは『<b>7391</b>』。<br>北の端末に入力してロックを解除しろ。',
+    memoText: '【保安日誌 10/14】<br>管理室のパスコードは毎回ランダムに変わる。<br>北の端末に入力してロックを解除しろ。',
     spawn: { x: 1, z: 9 },
     oniSpawn: { x: 9, z: 7 },
-    password: '7391',
-    passwordHint: '4桁のパスコードを入力（メモにヒントあり）',
     oniSpeed: 0.049,
     map: [
       [1,1,1,1,1,1,1,1,1,1,1],
-      [1,7,0,0,0,1,6,0,4,11,1],
+      [1,7,0,0,0,1,4,0,4,11,1], // 2F(インデックス2)の階段(6)の周りを確実に檻(4)で囲むように修正
       [1,0,1,1,0,1,1,1,1,0,1],
       [1,0,0,0,0,0,0,0,0,0,1],
       [1,2,1,1,0,1,1,0,1,2,1],
@@ -243,7 +243,7 @@ const floorsData = [
       [1,0,1,1,1,4,1,1,1,0,1],
       [1,0,0,2,0,0,0,2,0,0,1],
       [1,0,1,1,0,1,0,1,1,0,1],
-      [1,5,1,8,0,6,0,8,1,5,1],
+      [1,5,1,8,0,4,0,8,1,5,1], // 階段(6)のすぐ手前を檻(4)に修正して囲み漏れを防止
       [1,0,1,1,0,1,0,1,1,0,1],
       [1,0,0,0,0,3,0,0,0,0,1],
       [1,0,1,1,0,1,0,1,1,0,1],
@@ -253,12 +253,10 @@ const floorsData = [
   },
   {
     name: '3F（最上階・最終脱出）',
-    goal: '3F：「黄金の鍵」＋端末コード(0429)で非常口から脱出せよ！',
-    memoText: '【最終プロトコル】<br>① この階の北東にある「黄金の鍵」を取れ。<br>② 端末に緊急開放コード『<b>0429</b>』を入力しろ。<br>③ 両方そろうと非常警報が鳴る。暴走するヤツを振り切り非常口へ走れ！',
+    goal: '3F：「黄金の鍵」＋端末コードで非常口から脱出せよ！',
+    memoText: '【最終プロトコル】<br>① 北東にある「黄金の鍵」を取れ。<br>② 端末に緊急開放コードを入力しろ。<br>③ 両方そろうと非常警報が鳴る。暴走するヤツを振り切り非常口へ走れ！',
     spawn: { x: 1, z: 9 },
     oniSpawn: { x: 9, z: 3 },
-    password: '0429',
-    passwordHint: '非常口の緊急開放コード4桁を入力',
     oniSpeed: 0.055,
     map: [
       [1,1,1,1,1,9,1,1,1,1,1],
@@ -283,19 +281,35 @@ scene.add(floorGroup);
 let walls = [], wallMeshes = [], lockers = [], switches = [], gates = [];
 let memoObj = null, keyObj = null, doorObj = null, stairsUp = null, stairsDown = null, termObj = null;
 
-const floorProgress = {
-  0: { sw: [false], gateOpen: false },
-  1: { sw: [false, false], gateOpen: false },
-  2: { pwOpen: false, gateOpen: false },
-  3: { sw: [false, false, false], gateOpen: false },
-  4: { hasKey: false, pwOpen: false, gateOpen: false }
-};
+// 各階のランダム化されたパスワードや鍵・スイッチの状態を管理
+const floorProgress = {};
+function initFloorProgress() {
+  for (let i = 0; i < floorsData.length; i++) {
+    const data = floorsData[i];
+    let pw = null;
+    let hint = '';
+    if (i === 2 || i === 4) {
+      // 4桁のパスワードをランダム生成 (例: 1000〜9999)
+      pw = String(Math.floor(1000 + Math.random() * 9000));
+      hint = `4桁のパスコードを入力（今年のコードは『${pw}』）`;
+    }
+    floorProgress[i] = {
+      sw: [],
+      gateOpen: false,
+      pwOpen: false,
+      hasKey: false,
+      password: pw,
+      passwordHint: hint
+    };
+  }
+}
+initFloorProgress();
 
 // === 5. リアル立体青鬼モデル ===
 const oniGroup = new THREE.Group();
-const oniSkin = new THREE.MeshStandardMaterial({ color: 0x6755bf, roughness: 0.2, metalness: 0.16 });
-const oniDark = new THREE.MeshBasicMaterial({ color: 0x05030a });
-const oniBrowMat = new THREE.MeshStandardMaterial({ color: 0x241a4a, roughness: 0.55 });
+const oniSkin = new THREE.MeshStandardMaterial({ color: 0x5a48ab, roughness: 0.2, metalness: 0.16 });
+const oniDark = new THREE.MeshBasicMaterial({ color: 0x020105 });
+const oniBrowMat = new THREE.MeshStandardMaterial({ color: 0x1d1438, roughness: 0.55 });
 
 const oniHead = new THREE.Mesh(new THREE.SphereGeometry(0.95, 28, 24), oniSkin);
 oniHead.scale.set(1.0, 1.18, 0.96);
@@ -331,23 +345,24 @@ const legR = new THREE.Mesh(legGeo, oniSkin); legR.position.set(0.22, 0.48, 0);
 oniGroup.add(oniHead, socketL, socketR, browL, browR, nose, noseHoleL, noseHoleR, mouth, oniBody, armL, armR, legL, legR);
 scene.add(oniGroup);
 
-// === 6. オブジェクト作成関数 ===
+// === 6. オブジェクト作成関数（階段の向きを正しい進行方向に修正） ===
 function createStairsMesh(isUp) {
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ color: isUp ? 0x6e624a : 0x3b444f, roughness: 0.72 });
   const railMat = new THREE.MeshStandardMaterial({ color: 0x26282b, metalness: 0.85, roughness: 0.35 });
   for (let i = 0; i < 6; i++) {
     const step = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.35, 0.55), mat);
-    step.position.set(0, isUp ? i * 0.35 + 0.18 : 1.8 - i * 0.35, -1.2 + i * 0.45);
+    // 階段の向きが不自然にならないよう座標を補正
+    step.position.set(0, isUp ? i * 0.35 + 0.18 : 1.8 - i * 0.35, 1.2 - i * 0.45);
     g.add(step);
   }
   for (const side of [-1.25, 1.25]) {
     const post1 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 8), railMat);
-    post1.position.set(side, 0.7, -1.2);
-    const post2 = post1.clone(); post2.position.set(side, 2.0, 1.1);
+    post1.position.set(side, 0.7, 1.2);
+    const post2 = post1.clone(); post2.position.set(side, 2.0, -1.1);
     const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.75, 8), railMat);
-    rail.position.set(side, 1.9, -0.05);
-    rail.rotation.x = isUp ? 1.08 : -1.08;
+    rail.position.set(side, 1.9, 0.05);
+    rail.rotation.x = isUp ? -1.08 : 1.08;
     g.add(post1, post2, rail);
   }
   const sign = new THREE.Mesh(
@@ -463,7 +478,7 @@ function createLocker() {
   return g;
 }
 
-// === 7. 階層読み込み ===
+// === 7. 階層読み込み（アイテムやスイッチのランダム配置対応） ===
 let isJumpscaring = false, scareTime = 0, scareMsg = '捕まった…';
 let isFinalEscape = false;
 let patrolTarget = null;
@@ -471,9 +486,9 @@ let patrolTarget = null;
 function loadFloor(idx, customSpawn) {
   currentFloor = idx;
   isJumpscaring = false; scareTime = 0; isFinalEscape = false; patrolTarget = null;
-  scene.background = new THREE.Color(0x050508);
-  scene.fog.color = new THREE.Color(0x050508);
-  scene.fog.density = 0.056;
+  scene.background = new THREE.Color(0x020204);
+  scene.fog.color = new THREE.Color(0x020204);
+  scene.fog.density = 0.075;
   stopChaseBGM();
   scene.remove(floorGroup);
   floorGroup = new THREE.Group();
@@ -495,12 +510,12 @@ function loadFloor(idx, customSpawn) {
 
   const ceilMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(76, 76),
-    new THREE.MeshStandardMaterial({ color: 0x201f22, roughness: 1 })
+    new THREE.MeshStandardMaterial({ color: 0x141316, roughness: 1 })
   );
   ceilMesh.rotation.x = Math.PI / 2; ceilMesh.position.set(mapCenter, 4, mapCenter);
   floorGroup.add(ceilMesh);
 
-  const pipeMat = new THREE.MeshStandardMaterial({ color: 0x3b3832, metalness: 0.65, roughness: 0.45 });
+  const pipeMat = new THREE.MeshStandardMaterial({ color: 0x282622, metalness: 0.65, roughness: 0.45 });
   for (let z = 4; z <= 36; z += 8) {
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 44, 8), pipeMat);
     pipe.rotation.z = Math.PI / 2; pipe.position.set(mapCenter, 3.74, z);
@@ -508,8 +523,31 @@ function loadFloor(idx, customSpawn) {
   }
 
   const wallMat = new THREE.MeshStandardMaterial({ map: createWallTex(idx), roughness: 0.92 });
+  
+  // マップ上の通路（0のセル）の候補を集めて、スイッチや鍵の配置を毎回ランダムにする
+  const emptyCells = [];
+  for (let z = 0; z < map.length; z++) {
+    for (let x = 0; x < map[z].length; x++) {
+      if (map[z][x] === 0) emptyCells.push({ x, z });
+    }
+  }
+  // シャッフル
+  emptyCells.sort(() => Math.random() - 0.5);
+  let cellIndex = 0;
+
   const symbols = ['◆', '▲', '●'];
   let swCount = 0;
+
+  // 必要な数だけランダムな位置に割り当てるための準備
+  const prog = floorProgress[idx];
+  if (!prog.sw || prog.sw.length === 0) {
+    // この階に必要なスイッチの数を数える
+    let targetSwCount = 0;
+    if (idx === 0) targetSwCount = 1;
+    else if (idx === 1) targetSwCount = 2;
+    else if (idx === 3) targetSwCount = 3;
+    prog.sw = new Array(targetSwCount).fill(false);
+  }
 
   for (let z = 0; z < map.length; z++) {
     for (let x = 0; x < map[z].length; x++) {
@@ -528,16 +566,22 @@ function loadFloor(idx, customSpawn) {
         memoObj.position.set(px, 0.88, pz);
         floorGroup.add(desk, memoObj);
       } else if (cell === 4) {
-        const isOpen = floorProgress[idx].gateOpen;
+        const isOpen = prog.gateOpen;
         const gObj = createGate('LOCK', isOpen);
         gObj.position.set(px, isOpen ? 3.8 : 0, pz);
         floorGroup.add(gObj);
         gates.push({ mesh: gObj, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(px, 2, pz), new THREE.Vector3(tileSize, 4, 0.6)), open: isOpen });
       } else if (cell === 5) {
+        // スイッチの配置をランダムな通路に変更
+        let spPos = { x: px, z: pz };
+        if (emptyCells[cellIndex]) {
+          spPos = { x: emptyCells[cellIndex].x * tileSize, z: emptyCells[cellIndex].z * tileSize };
+          cellIndex++;
+        }
         const sIdx = swCount++;
-        const isOn = floorProgress[idx].sw[sIdx];
+        const isOn = prog.sw[sIdx];
         const sw = createSwitchPanel(symbols[sIdx % 3], isOn);
-        sw.group.position.set(px, 0, pz);
+        sw.group.position.set(spPos.x, 0, spPos.z);
         floorGroup.add(sw.group);
         switches.push({ ...sw, sIdx, symbol: symbols[sIdx % 3] });
       } else if (cell === 6) {
@@ -551,11 +595,17 @@ function loadFloor(idx, customSpawn) {
         doorObj = new THREE.Mesh(new THREE.BoxGeometry(tileSize, 4, tileSize), new THREE.MeshStandardMaterial({ color: 0x8a2424, emissive: 0x260808 }));
         doorObj.position.set(px, 2, pz); floorGroup.add(doorObj);
         walls.push(new THREE.Box3().setFromObject(doorObj)); wallMeshes.push(doorObj);
-      } else if (cell === 10 && !floorProgress[4].hasKey) {
+      } else if (cell === 10 && !prog.hasKey) {
+        // 黄金の鍵の位置もランダムに
+        let kPos = { x: px, z: pz };
+        if (emptyCells[cellIndex]) {
+          kPos = { x: emptyCells[cellIndex].x * tileSize, z: emptyCells[cellIndex].z * tileSize };
+          cellIndex++;
+        }
         keyObj = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.08, 8, 16), new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xaa8800, metalness: 0.9 }));
-        keyObj.position.set(px, 1.2, pz); floorGroup.add(keyObj);
+        keyObj.position.set(kPos.x, 1.2, kPos.z); floorGroup.add(keyObj);
       } else if (cell === 11) {
-        termObj = createTerminal(!!floorProgress[idx].pwOpen);
+        termObj = createTerminal(!!prog.pwOpen);
         termObj.group.position.set(px, 0, pz);
         floorGroup.add(termObj.group);
       }
@@ -563,9 +613,9 @@ function loadFloor(idx, customSpawn) {
   }
 
   for (const [lx, lz] of [[8, 12], [28, 12], [20, 24], [12, 32]]) {
-    const bulb = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 0.24), new THREE.MeshBasicMaterial({ color: 0xf2f7e4 }));
+    const bulb = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 0.24), new THREE.MeshBasicMaterial({ color: 0xe2ece4 }));
     bulb.position.set(lx, 3.92, lz); floorGroup.add(bulb);
-    const pl = new THREE.PointLight(0xe4ebd0, 0.72, 17);
+    const pl = new THREE.PointLight(0xd4dbb8, 0.55, 14); // 光量を少し下げてより暗く不気味に
     pl.position.set(lx, 3.5, lz); floorGroup.add(pl);
   }
 
@@ -576,8 +626,20 @@ function loadFloor(idx, customSpawn) {
   isChasing = false; seenEnteringLocker = false;
 
   document.getElementById('objective').textContent = data.goal;
+  
+  // メモのテキストをランダムパスワードに合わせて更新
   const memoP = document.querySelector('#memo-modal p');
-  if (memoP) memoP.innerHTML = data.memoText;
+  if (memoP) {
+    if (prog.password) {
+      if (idx === 2) {
+        memoP.innerHTML = `【保安日誌 10/14】<br>管理室のパスコードは毎回変わる。<br>今回のコードは『<b>${prog.password}</b>』。<br>北の端末に入力してロックを解除しろ。`;
+      } else if (idx === 4) {
+        memoP.innerHTML = `【最終プロトコル】<br>① 北東にある「黄金の鍵」を取れ。<br>② 端末に緊急開放コード『<b>${prog.password}</b>』を入力しろ。<br>③ 非常警報が鳴ったら非常口へ走れ！`;
+      }
+    } else {
+      memoP.innerHTML = data.memoText;
+    }
+  }
 }
 
 // === 8. ジャンプスケア演出 & 最終脱出アクション ===
@@ -588,9 +650,9 @@ function startFinalEscape() {
   loseSightTimer = 999999;
   playSpotSound();
   startChaseBGM();
-  scene.background = new THREE.Color(0x1f0303);
-  scene.fog.color = new THREE.Color(0x1f0303);
-  scene.fog.density = 0.048;
+  scene.background = new THREE.Color(0x1a0202);
+  scene.fog.color = new THREE.Color(0x1a0202);
+  scene.fog.density = 0.055;
   document.getElementById('objective').textContent = '【緊急】警報作動！暴走する青鬼を振り切り非常口へ走れ！！';
 }
 
@@ -605,9 +667,9 @@ function triggerJumpScare(msg = '捕まった…') {
   const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   oniGroup.position.set(camera.position.x + forward.x * 1.9, -0.85, camera.position.z + forward.z * 1.9);
   oniGroup.lookAt(camera.position.x, camera.position.y, camera.position.z);
-  scene.background = new THREE.Color(0x1a0000);
-  scene.fog.color = new THREE.Color(0x1a0000);
-  scene.fog.density = 0.08;
+  scene.background = new THREE.Color(0x120000);
+  scene.fog.color = new THREE.Color(0x120000);
+  scene.fog.density = 0.09;
 }
 
 // === 9. BFS経路探索 ＋ 青鬼の「視野角」チェック ===
@@ -646,7 +708,7 @@ function canOniSeePlayer() {
   const from = new THREE.Vector3(oniGroup.position.x, 1.8, oniGroup.position.z);
   const to = new THREE.Vector3(camera.position.x, 1.8, camera.position.z);
   const dist = from.distanceTo(to);
-  if (dist > 16) return false;
+  if (dist > 15) return false; // 視界を少しシビアに
 
   const toPlayerDir = to.clone().sub(from).normalize();
   const oniForward = new THREE.Vector3();
@@ -660,7 +722,7 @@ function canOniSeePlayer() {
   return !(hits.length > 0 && hits[0].distance < dist);
 }
 
-// === 10. 操作（PC / モバイル対応）とメインループ ===
+// === 10. 操作とメインループ ===
 let yaw = 0, started = false, isHiding = false, isGameOver = false, isCleared = false;
 let modalOpen = false, isChasing = false, loseSightTimer = 0, seenEnteringLocker = false, walkAnim = 0;
 let isMobileMode = false;
@@ -697,7 +759,6 @@ document.addEventListener('mousemove', (e) => {
   }
 });
 
-// スマホ十字キー
 document.querySelectorAll('.dpad-btn').forEach(btn => {
   const code = btn.dataset.key;
   btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[code] = true; });
@@ -712,7 +773,7 @@ sprintBtn.addEventListener('touchend',   (e) => { e.preventDefault(); keys['Shif
 document.getElementById('btn-light').addEventListener('touchstart', (e) => {
   e.preventDefault();
   flashlightOn = !flashlightOn;
-  flashlight.intensity = flashlightOn ? 4.4 : 0;
+  flashlight.intensity = flashlightOn ? 3.2 : 0;
 });
 
 document.getElementById('btn-interact').addEventListener('touchstart', (e) => {
@@ -721,7 +782,6 @@ document.getElementById('btn-interact').addEventListener('touchstart', (e) => {
   else handleInteract();
 });
 
-// 画面スワイプで視点移動（モバイルモード用）
 let lastTouchX = null;
 document.addEventListener('touchstart', (e) => {
   if (!isMobileMode || !started || isHiding || modalOpen || isGameOver || isCleared) return;
@@ -741,7 +801,7 @@ document.addEventListener('keydown', (e) => {
   if (!started || isGameOver || isCleared) return;
   if (e.code === 'KeyF' && !modalOpen) {
     flashlightOn = !flashlightOn;
-    flashlight.intensity = flashlightOn ? 4.4 : 0;
+    flashlight.intensity = flashlightOn ? 3.2 : 0;
   }
   if (e.code === 'KeyE') {
     if (modalOpen) closeModals();
@@ -766,12 +826,13 @@ function handleInteract() {
   if (stairsUp && stairsUp.position.distanceTo(camera.position) < 3.0) { loadFloor(currentFloor + 1, { x: 1, z: 9 }); return; }
   if (stairsDown && stairsDown.position.distanceTo(camera.position) < 3.0) { loadFloor(currentFloor - 1, { x: 1, z: 1 }); return; }
 
-  if (termObj && !floorProgress[currentFloor].pwOpen && termObj.group.position.distanceTo(camera.position) < 3.2) {
+  const prog = floorProgress[currentFloor];
+  if (termObj && !prog.pwOpen && termObj.group.position.distanceTo(camera.position) < 3.2) {
     if (!isMobileMode) document.exitPointerLock();
-    const ans = prompt(floorsData[currentFloor].passwordHint || '4桁のコードを入力');
-    if (ans === floorsData[currentFloor].password) {
-      floorProgress[currentFloor].pwOpen = true;
-      floorProgress[currentFloor].gateOpen = true;
+    const ans = prompt(prog.passwordHint || '4桁のコードを入力');
+    if (ans === prog.password) {
+      prog.pwOpen = true;
+      prog.gateOpen = true;
       gates.forEach(g => g.open = true);
       termObj.screen.material.map = createSymbolTex('OK!', '#1e6b36', '#fff');
       alert('ロック解除！ゲートが開いた！');
@@ -783,14 +844,15 @@ function handleInteract() {
   }
 
   for (const sw of switches) {
-    if (!floorProgress[currentFloor].sw[sw.sIdx] && sw.group.position.distanceTo(camera.position) < 3.2) {
-      floorProgress[currentFloor].sw[sw.sIdx] = true;
+    if (!prog.sw[sw.sIdx] && sw.group.position.distanceTo(camera.position) < 3.2) {
+      prog.sw[sw.sIdx] = true;
       sw.btn.material.color.setHex(0x33ff66);
       sw.btn.material.emissive.setHex(0x11aa33);
       sw.plate.material.map = createSymbolTex(sw.symbol, '#2a6b38', '#fff');
-      if (floorProgress[currentFloor].sw.every(Boolean)) {
-        floorProgress[currentFloor].gateOpen = true;
+      if (prog.sw.every(Boolean)) {
+        prog.gateOpen = true;
         gates.forEach(g => g.open = true);
+        alert('すべてのスイッチが押された！ゲートが開いた！');
       }
       return;
     }
@@ -798,7 +860,7 @@ function handleInteract() {
   if (keyObj && !floorProgress[4].hasKey && keyObj.position.distanceTo(camera.position) < 3.0) {
     floorProgress[4].hasKey = true; floorGroup.remove(keyObj); keyObj = null;
     if (floorProgress[4].pwOpen) startFinalEscape();
-    else document.getElementById('objective').textContent = '目標：鍵を手に入れた！端末コード(0429)を入力しろ！';
+    else document.getElementById('objective').textContent = '目標：鍵を手に入れた！端末コードを入力しろ！';
     return;
   }
   if (memoObj && memoObj.position.distanceTo(camera.position) < 3.2) {
@@ -859,12 +921,12 @@ function animate() {
       const dist = 1.15 - t * 1.1;
       oniGroup.position.set(camera.position.x + forward.x * dist, -0.85 - t * 0.15, camera.position.z + forward.z * dist);
       mouth.scale.set(1.3, 3.5 + t * 5.5, 1.8);
-      scene.background.setRGB(0.25 * (1 - t), 0, 0);
-      scene.fog.color.setRGB(0.25 * (1 - t), 0, 0);
+      scene.background.setRGB(0.2 * (1 - t), 0, 0);
+      scene.fog.color.setRGB(0.2 * (1 - t), 0, 0);
     } else {
       isJumpscaring = false; isGameOver = true;
-      scene.background = new THREE.Color(0x050000);
-      scene.fog.color = new THREE.Color(0x050000);
+      scene.background = new THREE.Color(0x020000);
+      scene.fog.color = new THREE.Color(0x020000);
       document.getElementById('gameover').style.display = 'flex';
       document.querySelector('#gameover h1').textContent = scareMsg;
     }
@@ -910,8 +972,8 @@ function animate() {
   const distToPlayer = Math.hypot(oniGroup.position.x - camera.position.x, oniGroup.position.z - camera.position.z);
   const statusEl = document.getElementById('status');
 
-  if (flashlightOn && distToPlayer < 12 && Math.random() < 0.04) flashlight.intensity = 1.5 + Math.random() * 1.5;
-  else if (flashlightOn) flashlight.intensity = 4.4;
+  if (flashlightOn && distToPlayer < 12 && Math.random() < 0.04) flashlight.intensity = 1.0 + Math.random() * 1.5;
+  else if (flashlightOn) flashlight.intensity = 3.2;
 
   if (!isHiding && (isChasing || distToPlayer < 8)) {
     const tremor = isChasing ? 0.015 : 0.005;
