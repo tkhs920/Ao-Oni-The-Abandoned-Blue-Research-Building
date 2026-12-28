@@ -618,7 +618,7 @@
       return !(hits.length > 0 && hits[0].distance < dist);
     }
 
-    let yaw = 0, started = false, isHiding = false, isGameOver = false, isCleared = false;
+    let yaw = 0, lookBack = false, started = false, isHiding = false, isGameOver = false, isCleared = false;
     let modalOpen = false, isChasing = false, loseSightTimer = 0, seenEnteringLocker = false, walkAnim = 0, isMobileMode = false;
     const keys = {};
     loadFloor(0);
