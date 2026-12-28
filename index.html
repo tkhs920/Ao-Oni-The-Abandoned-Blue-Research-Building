@@ -358,34 +358,36 @@
           [1,0,1,5,1,0,1,1,1,0,1],[1,0,1,0,0,0,0,3,1,0,1],[1,0,1,1,1,0,1,1,1,0,1],
           [1,0,0,0,0,0,0,0,0,5,1],[1,1,1,1,1,1,1,1,1,1,1]
         ]
+      },
+      {
+        goal: '1F：メモから4桁の暗号を探し、端末に入力して2Fへ',
+        password: '7391', passwordHint: '4桁のパスコードを入力（メモにヒントあり）',
+        memoText: '【保安日誌 10/14】<br>管理室のパスコードは『<b>7391</b>』。<br>北の端末に入力してロックを解除しろ。',
+        spawn: { x: 1, z: 9 }, oniSpawn: { x: 9, z: 7 }, oniSpeed: 0.080,
+        map: [
+          [1,1,1,1,1,1,1,1,1,1,1],[1,7,0,0,0,1,6,0,4,11,1],[1,0,1,1,0,1,1,1,1,0,1],
+          [1,0,0,0,0,0,0,0,0,0,1],[1,2,1,1,0,1,1,0,1,2,1],[1,0,0,8,0,0,0,0,8,0,1],
+          [1,0,1,1,0,1,1,0,1,0,1],[1,0,0,0,0,3,0,0,0,0,1],[1,0,1,1,0,1,0,1,1,0,1],
+          [1,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1]
+        ]
       }
     ];
     const floorsDataMore = [
-      {
-        goal: '1F：メモから4桁の暗号を探し、端末に入力して2Fへ',
-        memoText: '【保安日誌 10/14】<br>今年のコードはランダムに変わる。<br>北の端末に入力してロックを解除しろ。',
-        spawn: { x: 1, z: 9 }, oniSpawn: { x: 9, z: 7 }, oniSpeed: 0.080,
-        map: [
-          [1,1,1,1,1,1,1,1,1,1,1],[1,7,0,0,0,1,4,0,4,11,1],[1,0,1,1,0,1,1,1,1,0,1],
-          [1,0,0,0,0,0,0,0,0,0,1],[1,2,1,1,0,1,1,0,1,2,1],[1,0,0,8,0,0,0,0,8,0,1],
-          [1,0,1,1,0,1,1,0,1,0,1],[1,0,0,0,0,3,0,0,0,0,1],[1,0,1,1,0,1,1,0,1,0,1],
-          [1,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1]
-        ]
-      },
       {
         goal: '2F：「◆」「▲」「●」の3つのスイッチを押して3Fへ',
         memoText: '【警告メモ】<br>最上階（3F）は警備システムが生きている。<br>3つのスイッチをすべて解除しろ。',
         spawn: { x: 1, z: 9 }, oniSpawn: { x: 9, z: 1 }, oniSpeed: 0.088,
         map: [
           [1,1,1,1,1,1,1,1,1,1,1],[1,7,0,0,0,0,0,0,0,5,1],[1,0,1,1,1,4,1,1,1,0,1],
-          [1,0,0,2,0,0,0,2,0,0,1],[1,0,1,1,0,1,0,1,1,0,1],[1,5,1,8,0,4,0,8,1,5,1],
+          [1,0,0,2,0,0,0,2,0,0,1],[1,0,1,1,0,1,0,1,1,0,1],[1,5,1,8,0,6,0,8,1,5,1],
           [1,0,1,1,0,1,0,1,1,0,1],[1,0,0,0,0,3,0,0,0,0,1],[1,0,1,1,0,1,0,1,1,0,1],
           [1,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1]
         ]
       },
       {
-        goal: '3F：「黄金の鍵」＋端末コードで非常口から脱出せよ！',
-        memoText: '【最終プロトコル】<br>① 北東の「黄金の鍵」を取れ。<br>② 端末にコードを入力しろ。<br>③ 非常警報が鳴る。暴走するヤツを振り切り非常口へ走れ！',
+        goal: '3F：「黄金の鍵」＋端末コード(0429)で非常口から脱出せよ！',
+        password: '0429', passwordHint: '非常口の緊急開放コード4桁を入力',
+        memoText: '【最終プロトコル】<br>① 北東にある「黄金の鍵」を取れ。<br>② 端末に『<b>0429</b>』を入力しろ。<br>③ 非常警報が鳴ったら非常口へ走れ！',
         spawn: { x: 1, z: 9 }, oniSpawn: { x: 9, z: 3 }, oniSpeed: 0.096,
         map: [
           [1,1,1,1,1,9,1,1,1,1,1],[1,11,0,0,0,0,0,0,0,10,1],[1,1,1,0,1,4,1,0,1,1,1],
@@ -395,22 +397,24 @@
         ]
       }
     ];
-    // 全フロアデータを結合
     floorsData.push(...floorsDataMore);
 
-    let currentFloor = 0, floorGroup = new THREE.Group(); scene.add(floorGroup);
-    let walls = [], wallMeshes = [], lockers = [], switches = [], gates = [], flickerLights = [];
-    let memoObj = null, keyObj = null, doorObj = null, stairsUp = null, stairsDown = null, termObj = null;
-
-    const floorProgress = {};
+    let floorProgress = {};
     function initFloorProgress() {
       for (let i = 0; i < floorsData.length; i++) {
-        let pw = null, hint = '';
-        if (i === 2 || i === 4) {
-          pw = String(Math.floor(1000 + Math.random() * 9000));
-          hint = `4桁のパスコードを入力（今年のコードは『${pw}』）`;
-        }
-        floorProgress[i] = { sw: [], gateOpen: false, pwOpen: false, hasKey: false, password: pw, passwordHint: hint };
+        let targetSwCount = 0;
+        if (i === 0) targetSwCount = 1;
+        else if (i === 1) targetSwCount = 2;
+        else if (i === 3) targetSwCount = 3;
+        
+        floorProgress[i] = {
+          sw: new Array(targetSwCount).fill(false),
+          gateOpen: false,
+          pwOpen: false,
+          hasKey: false,
+          password: floorsData[i].password || null,
+          passwordHint: floorsData[i].passwordHint || ''
+        };
       }
     }
     initFloorProgress();
@@ -493,22 +497,6 @@
       g.add(body, handle); return g;
     }
 
-    function findSafeSpawnNearCell(floorIdx, targetCellType) {
-      const map = floorsData[floorIdx].map;
-      for (let z = 0; z < map.length; z++) {
-        for (let x = 0; x < map[z].length; x++) {
-          if (map[z][x] === targetCellType) {
-            for (const [dx, dz] of [[0,1],[1,0],[-1,0],[0,-1]]) {
-              const nx = x + dx, nz = z + dz;
-              if (map[nz] && map[nz][nx] === 0) return { x: nx, z: nz };
-            }
-            return { x, z };
-          }
-        }
-      }
-      return floorsData[floorIdx].spawn;
-    }
-
     let isJumpscaring = false, scareTime = 0, scareMsg = '捕まった…', isFinalEscape = false, patrolTarget = null;
     let isPryingLocker = false, pryTime = 0, savedPlayerPos = null, currentLockerPos = null;
 
@@ -528,21 +516,8 @@
       cm.rotation.x = Math.PI / 2; cm.position.set(mapCenter, 4, mapCenter); floorGroup.add(cm);
       const wallMat = new THREE.MeshStandardMaterial({ map: createWallTex(idx) });
       
-      const emptyCells = [];
-      for (let z = 0; z < map.length; z++) {
-        for (let x = 0; x < map[z].length; x++) {
-          if (map[z][x] === 0) emptyCells.push({ x, z });
-        }
-      }
-      emptyCells.sort(() => Math.random() - 0.5);
-      let cellIndex = 0;
       const symbols = ['◆', '▲', '●']; let swCount = 0;
       const prog = floorProgress[idx];
-      if (!prog.sw || prog.sw.length === 0) {
-        let targetSwCount = 0;
-        if (idx === 0) targetSwCount = 1; else if (idx === 1) targetSwCount = 2; else if (idx === 3) targetSwCount = 3;
-        prog.sw = new Array(targetSwCount).fill(false);
-      }
 
       for (let z = 0; z < map.length; z++) {
         for (let x = 0; x < map[z].length; x++) {
@@ -556,20 +531,16 @@
             gates.push({ mesh: gObj, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(px, 2, pz), new THREE.Vector3(tileSize, 4, tileSize)), open: isOpen });
           }
           else if (cell === 5) {
-            let spPos = { x: px, z: pz };
-            if (emptyCells[cellIndex]) { spPos = { x: emptyCells[cellIndex].x * tileSize, z: emptyCells[cellIndex].z * tileSize }; cellIndex++; }
             const sIdx = swCount++, isOn = prog.sw[sIdx], sw = createSwitchPanel(symbols[sIdx % 3], isOn);
-            sw.group.position.set(spPos.x, 0, spPos.z); floorGroup.add(sw.group); switches.push({ ...sw, sIdx, symbol: symbols[sIdx % 3] });
+            sw.group.position.set(px, 0, pz); floorGroup.add(sw.group); switches.push({ ...sw, sIdx, symbol: symbols[sIdx % 3] });
           }
           else if (cell === 6) { stairsUp = createStairsMesh(true); stairsUp.position.set(px, 0, pz); floorGroup.add(stairsUp); }
           else if (cell === 7) { stairsDown = createStairsMesh(false); stairsDown.position.set(px, 0, pz); floorGroup.add(stairsDown); }
           else if (cell === 8) { const b = createBarrelObstacle(); b.group.position.set(px, 0, pz); floorGroup.add(b.group); walls.push(new THREE.Box3().setFromObject(b.group)); wallMeshes.push(b.mesh); }
           else if (cell === 9) { doorObj = new THREE.Mesh(new THREE.BoxGeometry(tileSize, 4, tileSize), new THREE.MeshStandardMaterial({ color: 0x8a2424, emissive: 0x260808 })); doorObj.position.set(px, 2, pz); floorGroup.add(doorObj); walls.push(new THREE.Box3().setFromObject(doorObj)); wallMeshes.push(doorObj); }
           else if (cell === 10 && !prog.hasKey) {
-            let kPos = { x: px, z: pz };
-            if (emptyCells[cellIndex]) { kPos = { x: emptyCells[cellIndex].x * tileSize, z: emptyCells[cellIndex].z * tileSize }; cellIndex++; }
             keyObj = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.08, 8, 16), new THREE.MeshStandardMaterial({ color: 0xffd700, emissive: 0xaa8800, metalness: 0.9 }));
-            keyObj.position.set(kPos.x, 1.2, kPos.z); floorGroup.add(keyObj);
+            keyObj.position.set(px, 1.2, pz); floorGroup.add(keyObj);
           }
           else if (cell === 11) { termObj = createTerminal(!!prog.pwOpen); termObj.group.position.set(px, 0, pz); floorGroup.add(termObj.group); }
         }
@@ -585,15 +556,7 @@
       
       const memoP = document.querySelector('#memo-modal p');
       if (memoP) {
-        if (prog.password) {
-          if (idx === 2) {
-            memoP.innerHTML = `【保安日誌 10/14】<br>管理室のパスコードは毎回変わる。<br>今回のコードは『<b>${prog.password}</b>』。<br>北の端末に入力してロックを解除しろ。`;
-          } else if (idx === 4) {
-            memoP.innerHTML = `【最終プロトコル】<br>① 北東にある「黄金の鍵」を取れ。<br>② 端末に緊急開放コード『<b>${prog.password}</b>』を入力しろ。<br>③ 非常警報が鳴ったら非常口へ走れ！`;
-          }
-        } else {
-          memoP.innerHTML = data.memoText;
-        }
+        memoP.innerHTML = data.memoText;
       }
     }
 
@@ -776,8 +739,8 @@
         if (savedPlayerPos) { camera.position.copy(savedPlayerPos); savedPlayerPos = null; }
         return;
       }
-      if (stairsUp && stairsUp.position.distanceTo(camera.position) < 3.0) { const nextIdx = currentFloor + 1; loadFloor(nextIdx, findSafeSpawnNearCell(nextIdx, 7)); return; }
-      if (stairsDown && stairsDown.position.distanceTo(camera.position) < 3.0) { const prevIdx = currentFloor - 1; loadFloor(prevIdx, findSafeSpawnNearCell(prevIdx, 6)); return; }
+      if (stairsUp && stairsUp.position.distanceTo(camera.position) < 3.0) { const nextIdx = currentFloor + 1; loadFloor(nextIdx); return; }
+      if (stairsDown && stairsDown.position.distanceTo(camera.position) < 3.0) { const prevIdx = currentFloor - 1; loadFloor(prevIdx); return; }
       if (termObj && !floorProgress[currentFloor].pwOpen && termObj.group.position.distanceTo(camera.position) < 3.2) { openPwModal(); return; }
       for (const sw of switches) {
         if (!floorProgress[currentFloor].sw[sw.sIdx] && sw.group.position.distanceTo(camera.position) < 3.2) {
