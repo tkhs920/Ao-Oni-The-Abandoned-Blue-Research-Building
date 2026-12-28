@@ -647,11 +647,14 @@
       btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[code] = false; });
       btn.addEventListener('touchcancel', (e) => { e.preventDefault(); keys[code] = false; });
     });
-    // スマホ「後ろ」ボタン（180度振り返り）
-    document.getElementById('btn-turn').addEventListener('touchstart', (e) => {
+   // スマホ「後ろ」ボタン（押している間だけ後ろを見る）
+    const turnBtn = document.getElementById('btn-turn');
+    turnBtn.addEventListener('touchstart', (e) => {
       e.preventDefault();
-      if (!modalOpen && !isHiding && !isGameOver && !isCleared) yaw += Math.PI;
+      if (!modalOpen && !isHiding && !isGameOver && !isCleared) lookBack = true;
     });
+    turnBtn.addEventListener('touchend', (e) => { e.preventDefault(); lookBack = false; });
+    turnBtn.addEventListener('touchcancel', (e) => { e.preventDefault(); lookBack = false; });
     document.getElementById('btn-sprint').addEventListener('touchstart', (e) => { e.preventDefault(); keys['ShiftLeft'] = true; });
     document.getElementById('btn-sprint').addEventListener('touchend', (e) => { e.preventDefault(); keys['ShiftLeft'] = false; });
     document.getElementById('btn-light').addEventListener('touchstart', (e) => { e.preventDefault(); flashlightOn = !flashlightOn; flashlight.intensity = flashlightOn ? 8.2 : 0; });
