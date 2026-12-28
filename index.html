@@ -683,7 +683,8 @@
   if (e.code === 'KeyQ' && !modalOpen && !isHiding) { lookBack = true; } // ★変更
   if (e.code === 'KeyE') { if (modalOpen) closeModals(); else handleInteract(); }
 });
-    document.addEventListener('keyup', (e) => keys[e.code] = false;
+    document.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
   if (e.code === 'KeyQ') lookBack = false; // ★追加（離したら前を向く）
 });
 
