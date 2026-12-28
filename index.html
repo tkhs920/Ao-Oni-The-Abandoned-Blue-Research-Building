@@ -679,11 +679,10 @@
 
     document.addEventListener('keydown', (e) => {
       keys[e.code] = true; if (!started || isGameOver || isCleared) return;
-      if (e.code === 'KeyF' && !modalOpen) { flashlightOn = !flashlightOn; flashlight.intensity = flashlightOn ? 8.2 : 0; }
-      // ★ Qキーで後ろを振り返る（180度ターン）
-      if (e.code === 'KeyQ' && !modalOpen && !isHiding) { yaw += Math.PI; }
-      if (e.code === 'KeyE') { if (modalOpen) closeModals(); else handleInteract(); }
-    });
+  if (e.code === 'KeyF' && !modalOpen) { flashlightOn = !flashlightOn; flashlight.intensity = flashlightOn ? 8.2 : 0; }
+  if (e.code === 'KeyQ' && !modalOpen && !isHiding) { lookBack = true; } // ★変更
+  if (e.code === 'KeyE') { if (modalOpen) closeModals(); else handleInteract(); }
+});
     document.addEventListener('keyup', (e) => keys[e.code] = false);
 
     let pwInput = '';
