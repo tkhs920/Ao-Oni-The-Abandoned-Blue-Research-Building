@@ -816,7 +816,7 @@
 
       gates.forEach(g => { if (g.open && g.mesh.position.y < 3.9) g.mesh.position.y += 0.08; });
       if (keyObj) keyObj.rotation.y += 0.04;
-      camera.rotation.y = yaw; camera.rotation.x = 0;
+      camera.rotation.y = yaw  + (lookBack ? Math.PI : 0); camera.rotation.x = 0;
 
       if (!isHiding && !modalOpen) {
         const speed = keys['ShiftLeft'] ? 0.165 : 0.105, dir = new THREE.Vector3();
