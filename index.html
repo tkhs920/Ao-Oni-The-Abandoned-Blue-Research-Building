@@ -6,7 +6,7 @@
   <title>青の廃研究棟</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { overflow: hidden; background: #010102; color: #fff; font-family: sans-serif; touch-action: none; }
+    body { overflow: hidden; background: #0c0e14; color: #fff; font-family: sans-serif; touch-action: none; }
     #intro { position: fixed; inset: 0; background: radial-gradient(circle, #1a0c1c 0%, #010102 100%); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; z-index: 100; }
     #intro h1 { font-size: 40px; letter-spacing: 6px; color: #b5a3ff; text-shadow: 0 0 24px rgba(130, 80, 220, 0.95); margin-bottom: 20px; }
     .story-box { max-width: 520px; background: rgba(0, 0, 0, 0.72); border: 1px solid rgba(255, 80, 80, 0.25); padding: 18px; border-radius: 10px; line-height: 1.7; margin-bottom: 24px; }
@@ -20,9 +20,10 @@
     #status { margin-top: 8px; font-size: 18px; font-weight: bold; }
     #toast-msg { position: fixed; top: 22%; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.88); border: 1px solid #ffe28a; color: #ffe28a; padding: 10px 20px; border-radius: 8px; font-size: 16px; font-weight: bold; z-index: 80; display: none; pointer-events: none; text-align: center; }
     #interact-msg { position: fixed; bottom: 18%; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: bold; color: #fff; text-shadow: 0 0 8px #000, 0 0 4px #000; z-index: 15; pointer-events: none; }
-    #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(circle, transparent 38%, rgba(0,0,0,0.88) 100%); }
+    /* 画面のフチの黒いモヤを薄くして視界を見やすく */
+    #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(circle, transparent 58%, rgba(0,0,0,0.52) 100%); }
 
-    /* ロッカー隙間オーバーレイ：透明なスリットから外の3D画面がハッキリ見える */
+    /* ロッカー隙間オーバーレイ */
     #locker-overlay {
       position: fixed;
       inset: 0;
@@ -95,7 +96,7 @@
       肝試しで足を踏み入れた直後、背後の重たい鉄扉が音を立てて閉ざされた。<br>
       暗闇の奥から、濡れた足音と荒い息づかいが近づいてくる――。</p>
       <p style="font-size:13px; color:#aaa;">
-        PC：WASD移動 / Shiftダッシュ / マウス視点 / Fライト / E調べる・隠れる<br>
+        PC：WASD移動 / Shiftダッシュ / マウス視点 / Fライト / Q後ろを向く / E調べる・隠れる<br>
         スマホ：左十字キー移動 / 右側スワイプ視点 / 右下ボタン操作
       </p>
     </div>
@@ -107,7 +108,7 @@
 
   <div id="ui">
     <div id="objective">目標：B2Fのスイッチを押して上へ脱出する</div>
-    <div id="info">WASD: 移動 / Shift: 走る / F: ライト / E: 調べる・隠れる</div>
+    <div id="info">WASD: 移動 / Shift: 走る / F: ライト / Q: 後ろを向く / E: 調べる・隠れる</div>
     <div id="status"></div>
   </div>
   <div id="toast-msg"></div>
@@ -121,13 +122,13 @@
       <button data-key="KeyD" class="dpad-btn right">▶</button>
     </div>
     <div id="action-btns">
+      <button id="btn-turn" class="act-btn">後ろ</button>
       <button id="btn-sprint" class="act-btn">走る</button>
       <button id="btn-light" class="act-btn">ライト</button>
       <button id="btn-interact" class="act-btn big">調べる</button>
     </div>
   </div>
 
-  <!-- 隙間から外がハッキリ見えるロッカーオーバーレイ -->
   <div id="locker-overlay">
     <div class="locker-bar top"></div>
     <div class="locker-slit"></div>
@@ -192,7 +193,6 @@
       toastTimer = setTimeout(() => { el.style.display = 'none'; }, duration);
     }
 
-    // 超恐怖テクスチャ：血のシミ・カビ・ひび割れ・濃い汚れ
     function createWallTex(floorNum) {
       const c = document.createElement('canvas'); c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
@@ -203,19 +203,16 @@
         ctx.fillStyle = Math.random() > 0.4 ? 'rgba(5,4,3,0.34)' : 'rgba(90,88,75,0.06)';
         ctx.fillRect(Math.random() * 256, Math.random() * 256, Math.random() * 18 + 2, Math.random() * 18 + 2);
       }
-      // 垂れた黒いシミ
       for (let x = 0; x < 256; x += 20) {
         ctx.fillStyle = 'rgba(5,4,3,0.48)';
         ctx.fillRect(x, 0, 3 + Math.random() * 10, 60 + Math.random() * 180);
       }
-      // うっすら血のシミ
       if (Math.random() < 0.75) {
         ctx.fillStyle = 'rgba(75,8,8,0.42)';
         const bx = 40 + Math.random() * 170;
         ctx.beginPath(); ctx.arc(bx, 110 + Math.random() * 60, 18 + Math.random() * 22, 0, Math.PI * 2); ctx.fill();
         ctx.fillRect(bx - 4, 120, 8, 90);
       }
-      // 深いひび割れ
       ctx.strokeStyle = 'rgba(2,2,2,0.85)'; ctx.lineWidth = 2.8;
       ctx.beginPath(); ctx.moveTo(30, 10); ctx.lineTo(52, 60); ctx.lineTo(38, 105); ctx.lineTo(75, 165); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(190, 40); ctx.lineTo(175, 95); ctx.lineTo(205, 145); ctx.stroke();
@@ -250,12 +247,10 @@
       ctx.fillText(symbol, 64, 66);
       return new THREE.CanvasTexture(c);
     }
-
     let audioCtx = null, bgmTimer = null, bgmStep = 0, lastBeatTime = 0, droneStarted = false;
     function initAudio() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
-      // 不気味な環境低音（ドローン）
       if (!droneStarted && audioCtx) {
         droneStarted = true;
         const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
@@ -330,15 +325,16 @@
     }
     function stopChaseBGM() { if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; } }
 
+    // === 視界を見やすく調整（霧を薄く・全体を明るく・ライトを強く） ===
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x010102);
-    scene.fog = new THREE.FogExp2(0x010102, 0.092);
+    scene.background = new THREE.Color(0x0c0e14);
+    scene.fog = new THREE.FogExp2(0x0c0e14, 0.036);
     const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 100);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     document.body.appendChild(renderer.domElement);
-    scene.add(new THREE.AmbientLight(0x2a2b28, 0.65));
-    const flashlight = new THREE.SpotLight(0xfff0d0, 5.8, 28, Math.PI / 4.6, 0.55, 1.05);
+    scene.add(new THREE.AmbientLight(0x6e7280, 1.35));
+    const flashlight = new THREE.SpotLight(0xfff4dd, 8.2, 42, Math.PI / 3.4, 0.45, 0.9);
     camera.add(flashlight); camera.add(flashlight.target); flashlight.target.position.set(0, 0, -1); scene.add(camera);
     let flashlightOn = true;
 
@@ -410,7 +406,6 @@
       4: { hasKey: false, pwOpen: false, gateOpen: false }
     };
 
-    // 超不気味な青鬼モデル（濡れた青紫肌・深い目窩・光る小さな瞳・裂けた口）
     const oniGroup = new THREE.Group();
     const oniSkin = new THREE.MeshStandardMaterial({ color: 0x4d3a9c, roughness: 0.14, metalness: 0.25 });
     const oniDark = new THREE.MeshBasicMaterial({ color: 0x010103 });
@@ -423,7 +418,6 @@
     const socketGeo = new THREE.SphereGeometry(0.41, 16, 16);
     const socketL = new THREE.Mesh(socketGeo, oniDark); socketL.scale.set(1.08, 0.92, 0.45); socketL.position.set(-0.35, 2.86, 0.85);
     const socketR = socketL.clone(); socketR.position.x = 0.35;
-    // 暗闇でうっすら光る極小の瞳
     const pupilL = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), oniEyeGlow); pupilL.position.set(-0.35, 2.86, 1.03);
     const pupilR = pupilL.clone(); pupilR.position.x = 0.35;
     const browL = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.24), oniBrowMat); browL.position.set(-0.36, 3.22, 0.89); browL.rotation.z = -0.22;
@@ -516,7 +510,7 @@
       isPryingLocker = false; pryTime = 0; isChasing = false; loseSightTimer = 0; seenEnteringLocker = false;
       document.getElementById('locker-overlay').classList.remove('pried');
       document.getElementById('locker-overlay').style.display = 'none';
-      scene.background = new THREE.Color(0x010102); scene.fog.color = new THREE.Color(0x010102); scene.fog.density = 0.092;
+      scene.background = new THREE.Color(0x0c0e14); scene.fog.color = new THREE.Color(0x0c0e14); scene.fog.density = 0.036;
       stopChaseBGM(); scene.remove(floorGroup); floorGroup = new THREE.Group(); scene.add(floorGroup);
       walls = []; wallMeshes = []; lockers = []; switches = []; gates = []; flickerLights = [];
       memoObj = null; keyObj = null; doorObj = null; stairsUp = null; stairsDown = null; termObj = null;
@@ -548,7 +542,7 @@
         }
       }
       for (const [lx, lz] of [[8, 12], [28, 12], [20, 24], [12, 32]]) {
-        const pl = new THREE.PointLight(0xd9e0c8, 0.35, 13); pl.position.set(lx, 3.5, lz); floorGroup.add(pl);
+        const pl = new THREE.PointLight(0xd9e0c8, 0.55, 16); pl.position.set(lx, 3.5, lz); floorGroup.add(pl);
         flickerLights.push(pl);
       }
       const sp = customSpawn || data.spawn;
@@ -558,11 +552,10 @@
       document.getElementById('objective').textContent = data.goal;
       document.querySelector('#memo-modal p').innerHTML = data.memoText;
     }
-
     function startFinalEscape() {
       if (isFinalEscape) return;
       isFinalEscape = true; isChasing = true; loseSightTimer = 999999; playSpotSound(); startChaseBGM();
-      scene.background = new THREE.Color(0x1f0303); scene.fog.color = new THREE.Color(0x1f0303); scene.fog.density = 0.074;
+      scene.background = new THREE.Color(0x1f0303); scene.fog.color = new THREE.Color(0x1f0303); scene.fog.density = 0.048;
       document.getElementById('objective').textContent = '【緊急】警報作動！暴走する青鬼を振り切り非常口へ走れ！！';
       showToast('非常警報作動！ロッカーは封鎖された！走れ！', 3500);
     }
@@ -654,9 +647,14 @@
       btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[code] = false; });
       btn.addEventListener('touchcancel', (e) => { e.preventDefault(); keys[code] = false; });
     });
+    // スマホ「後ろ」ボタン（180度振り返り）
+    document.getElementById('btn-turn').addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      if (!modalOpen && !isHiding && !isGameOver && !isCleared) yaw += Math.PI;
+    });
     document.getElementById('btn-sprint').addEventListener('touchstart', (e) => { e.preventDefault(); keys['ShiftLeft'] = true; });
     document.getElementById('btn-sprint').addEventListener('touchend', (e) => { e.preventDefault(); keys['ShiftLeft'] = false; });
-    document.getElementById('btn-light').addEventListener('touchstart', (e) => { e.preventDefault(); flashlightOn = !flashlightOn; flashlight.intensity = flashlightOn ? 5.8 : 0; });
+    document.getElementById('btn-light').addEventListener('touchstart', (e) => { e.preventDefault(); flashlightOn = !flashlightOn; flashlight.intensity = flashlightOn ? 8.2 : 0; });
     document.getElementById('btn-interact').addEventListener('touchstart', (e) => { e.preventDefault(); if (modalOpen) closeModals(); else handleInteract(); });
 
     let cameraTouchId = null, lastTouchX = null;
@@ -681,7 +679,9 @@
 
     document.addEventListener('keydown', (e) => {
       keys[e.code] = true; if (!started || isGameOver || isCleared) return;
-      if (e.code === 'KeyF' && !modalOpen) { flashlightOn = !flashlightOn; flashlight.intensity = flashlightOn ? 5.8 : 0; }
+      if (e.code === 'KeyF' && !modalOpen) { flashlightOn = !flashlightOn; flashlight.intensity = flashlightOn ? 8.2 : 0; }
+      // ★ Qキーで後ろを振り返る（180度ターン）
+      if (e.code === 'KeyQ' && !modalOpen && !isHiding) { yaw += Math.PI; }
       if (e.code === 'KeyE') { if (modalOpen) closeModals(); else handleInteract(); }
     });
     document.addEventListener('keyup', (e) => keys[e.code] = false);
@@ -756,7 +756,6 @@
         isHiding = true;
         savedPlayerPos = camera.position.clone();
         currentLockerPos = nearLocker.position.clone();
-        // ロッカーの中から「外（廊下）を向く」ようにカメラを自動調整
         const dx = savedPlayerPos.x - currentLockerPos.x;
         const dz = savedPlayerPos.z - currentLockerPos.z;
         yaw = Math.atan2(-dx, -dz);
@@ -781,10 +780,9 @@
       if (!started || isGameOver || isCleared) { renderer.render(scene, camera); return; }
 
       flickerLights.forEach(pl => {
-        if (Math.random() < 0.035) pl.intensity = Math.random() < 0.55 ? 0.02 : 0.55;
+        if (Math.random() < 0.035) pl.intensity = Math.random() < 0.55 ? 0.08 : 0.7;
       });
 
-      // 青鬼がロッカーをこじ開ける演出
       if (isPryingLocker) {
         pryTime++;
         const overlay = document.getElementById('locker-overlay');
@@ -797,18 +795,12 @@
 
         oniGroup.position.set(camera.position.x + fwd.x * 2.1, -0.4, camera.position.z + fwd.z * 2.1);
         oniGroup.lookAt(camera.position.x, camera.position.y, camera.position.z);
-        // 両腕を振り回してロッカーを殴りこじ開ける
         armL.rotation.x = -1.2 + Math.sin(pryTime * 0.7) * 0.6;
         armR.rotation.x = -1.2 - Math.sin(pryTime * 0.7) * 0.6;
 
         if (pryTime === 20 || pryTime === 42) playLockerBang();
-        if (pryTime === 42) {
-          overlay.classList.add('pried'); // 隙間が一気にバキッと開く！
-        }
-        if (pryTime > 65) {
-          overlay.style.transform = '';
-          triggerJumpScare('見つけたぞ…');
-        }
+        if (pryTime === 42) overlay.classList.add('pried');
+        if (pryTime > 65) { overlay.style.transform = ''; triggerJumpScare('見つけたぞ…'); }
         renderer.render(scene, camera); return;
       }
 
@@ -855,11 +847,11 @@
         const now = Date.now();
         const interval = Math.max(360, dist * 85);
         if (now - lastBeatTime > interval) { playHeartbeat(); lastBeatTime = now; }
-        if (flashlightOn && Math.random() < 0.09) flashlight.intensity = 1.0 + Math.random() * 2.2;
-        else if (flashlightOn) flashlight.intensity = 5.8;
+        if (flashlightOn && Math.random() < 0.09) flashlight.intensity = 1.8 + Math.random() * 2.5;
+        else if (flashlightOn) flashlight.intensity = 8.2;
         if (!isHiding) camera.rotation.x = Math.sin(now * 0.026) * (isChasing ? 0.02 : 0.007);
       } else if (flashlightOn) {
-        flashlight.intensity = 5.8;
+        flashlight.intensity = 8.2;
       }
 
       if (!modalOpen) {
@@ -867,7 +859,6 @@
           const next = getNextStepBFS(oniGroup.position.x, oniGroup.position.z, camera.position.x, camera.position.z);
           if (next) { const m = new THREE.Vector3(next.x - oniGroup.position.x, 0, next.z - oniGroup.position.z); if (m.length() > 0.05) { m.normalize(); oniGroup.lookAt(next.x, 0, next.z); oniGroup.position.addScaledVector(m, 0.075); } }
           statusEl.style.color = '#ff2222'; statusEl.textContent = '…隠れるところを見られた！！';
-          // 近づいたら「ロッカーこじ開け演出」へ！
           if (dist < 2.8) startPryLockerScare();
           renderer.render(scene, camera); return;
         }
