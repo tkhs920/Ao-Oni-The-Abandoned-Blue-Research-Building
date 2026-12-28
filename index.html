@@ -22,7 +22,6 @@
     #interact-msg { position: fixed; bottom: 18%; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: bold; color: #fff; text-shadow: 0 0 8px #000, 0 0 4px #000; z-index: 15; pointer-events: none; }
     #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 5; background: radial-gradient(circle, transparent 48%, rgba(0,0,0,0.72) 100%); }
 
-    /* ロッカー隙間オーバーレイ */
     #locker-overlay {
       position: fixed;
       inset: 0;
@@ -191,6 +190,7 @@
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { el.style.display = 'none'; }, duration);
     }
+
     function createWallTex(floorNum) {
       const c = document.createElement('canvas'); c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
@@ -245,6 +245,7 @@
       ctx.fillText(symbol, 64, 66);
       return new THREE.CanvasTexture(c);
     }
+
     let audioCtx = null, bgmTimer = null, bgmStep = 0, lastBeatTime = 0, droneStarted = false;
     function initAudio() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -317,7 +318,7 @@
         const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
         osc.type = 'triangle'; osc.frequency.setValueAtTime(notes[bgmStep % notes.length] * (bgmStep % 2 === 0 ? 1 : 2), t);
         gain.gain.setValueAtTime(0.09, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.24);
+        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(t); osc.stop(audioCtx.currentTime + 0.24);
         bgmStep++;
       }, 220);
     }
@@ -370,9 +371,7 @@
           [1,0,1,1,0,1,1,0,1,0,1],[1,0,0,0,0,3,0,0,0,0,1],[1,0,1,1,0,1,0,1,1,0,1],
           [1,0,0,0,0,0,0,0,0,0,1],[1,1,1,1,1,1,1,1,1,1,1]
         ]
-      }
-    ];
-    const floorsDataMore = [
+      },
       {
         goal: '2F：「◆」「▲」「●」の3つのスイッチを押して3Fへ',
         memoText: '【警告メモ】<br>最上階（3F）は警備システムが生きている。<br>3つのスイッチをすべて解除しろ。',
@@ -397,7 +396,6 @@
         ]
       }
     ];
-    floorsData.push(...floorsDataMore);
 
     let floorProgress = {};
     function initFloorProgress() {
@@ -457,6 +455,7 @@
       const sign = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.65, 0.12), new THREE.MeshBasicMaterial({ map: createSymbolTex(isUp ? '▲UP' : '▼DN', isUp ? '#2e5c2b' : '#2b3f5c', '#fff') }));
       sign.position.set(0, 3.0, 0); g.add(sign); return g;
     }
+
     function createSwitchPanel(symbol, isOn) {
       const g = new THREE.Group();
       const stand = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.65, 0.52), new THREE.MeshStandardMaterial({ color: 0x34383d })); stand.position.y = 0.825;
@@ -500,6 +499,11 @@
     let isJumpscaring = false, scareTime = 0, scareMsg = '捕まった…', isFinalEscape = false, patrolTarget = null;
     let isPryingLocker = false, pryTime = 0, savedPlayerPos = null, currentLockerPos = null;
 
+    let floorGroup = new THREE.Group(); scene.add(floorGroup);
+    let walls = [], wallMeshes = [], lockers = [], switches = [], gates = [], flickerLights = [];
+    let memoObj = null, keyObj = null, doorObj = null, stairsUp = null, stairsDown = null, termObj = null;
+    let currentFloor = 0;
+
     function loadFloor(idx, customSpawn) {
       currentFloor = idx; isJumpscaring = false; scareTime = 0; isFinalEscape = false; patrolTarget = null;
       isPryingLocker = false; pryTime = 0; isChasing = false; loseSightTimer = 0; seenEnteringLocker = false;
@@ -507,7 +511,7 @@
       document.getElementById('locker-overlay').style.display = 'none';
       scene.background = new THREE.Color(0x0c0e14); scene.fog.color = new THREE.Color(0x0c0e14); scene.fog.density = 0.036;
       stopChaseBGM(); scene.remove(floorGroup); floorGroup = new THREE.Group(); scene.add(floorGroup);
-      walls = []; wallMeshes = []; lockers = []; switches = []; gates = [], flickerLights = [];
+      walls = []; wallMeshes = []; lockers = []; switches = []; gates = []; flickerLights = [];
       memoObj = null; keyObj = null; doorObj = null; stairsUp = null; stairsDown = null; termObj = null;
       const data = floorsData[idx], map = data.map, mapCenter = ((map.length - 1) * tileSize) / 2;
       const fm = new THREE.Mesh(new THREE.PlaneGeometry(76, 76), new THREE.MeshStandardMaterial({ map: createFloorTex(idx) }));
@@ -555,9 +559,7 @@
       document.getElementById('objective').textContent = data.goal;
       
       const memoP = document.querySelector('#memo-modal p');
-      if (memoP) {
-        memoP.innerHTML = data.memoText;
-      }
+      if (memoP) memoP.innerHTML = data.memoText;
     }
 
     function startFinalEscape() {
@@ -739,8 +741,8 @@
         if (savedPlayerPos) { camera.position.copy(savedPlayerPos); savedPlayerPos = null; }
         return;
       }
-      if (stairsUp && stairsUp.position.distanceTo(camera.position) < 3.0) { const nextIdx = currentFloor + 1; loadFloor(nextIdx); return; }
-      if (stairsDown && stairsDown.position.distanceTo(camera.position) < 3.0) { const prevIdx = currentFloor - 1; loadFloor(prevIdx); return; }
+      if (stairsUp && stairsUp.position.distanceTo(camera.position) < 3.0) { loadFloor(currentFloor + 1); return; }
+      if (stairsDown && stairsDown.position.distanceTo(camera.position) < 3.0) { loadFloor(currentFloor - 1); return; }
       if (termObj && !floorProgress[currentFloor].pwOpen && termObj.group.position.distanceTo(camera.position) < 3.2) { openPwModal(); return; }
       for (const sw of switches) {
         if (!floorProgress[currentFloor].sw[sw.sIdx] && sw.group.position.distanceTo(camera.position) < 3.2) {
