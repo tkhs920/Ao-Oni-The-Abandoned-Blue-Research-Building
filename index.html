@@ -317,7 +317,7 @@
         const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
         osc.type = 'triangle'; osc.frequency.setValueAtTime(notes[bgmStep % notes.length] * (bgmStep % 2 === 0 ? 1 : 2), t);
         gain.gain.setValueAtTime(0.09, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(t); osc.stop(t + 0.24);
+        osc.connect(gain); gain.connect(audioCtx.destination); osc.start(t); osc.stop(audioCtx.destination);
         bgmStep++;
       }, 220);
     }
@@ -336,21 +336,24 @@
     let flashlightOn = true;
 
     const tileSize = 4;
+    // 【修正済み】全ての階のデータを正しく定義
     const floorsData = [
       {
-        {
         goal: 'B2F：「◆」のスイッチを押して、上り階段からB1Fへ',
         memoText: '【廃棄記録 01】<br>まずは「◆」のスイッチを探して階段を開け。<br>※ヤツは背中を向けている時は気づかない。',
         spawn: { x: 1, z: 9 }, oniSpawn: { x: 9, z: 3 }, oniSpeed: 0.068,
-        // 変更後：6（階段）を4（檻）の手前の奥に移動させた
         map: [
           [1,1,1,1,1,1,1,1,1,1,1],
-          [1,0,0,6,4,0,0,0,0,3,1], // ← 「6」を檻「4」のすぐ隣に動かした
+          [1,0,0,6,4,0,0,0,0,3,1], // 6（階段）を4（檻）の手前の奥に配置
           [1,1,1,1,1,0,1,1,1,0,1],
-          // ... (以下略)
-          [1,2,0,0,0,0,0,0,0,0,1],[1,0,1,1,0,1,1,0,1,0,1],[1,0,0,8,0,0,0,0,1,2,1],
-          [1,0,1,1,1,0,1,1,1,0,1],[1,0,0,0,0,0,0,8,0,0,1],[1,0,1,1,0,1,1,0,1,0,1],
-          [1,0,0,0,0,0,0,0,1,5,1],[1,1,1,1,1,1,1,1,1,1,1]
+          [1,2,0,0,0,0,0,0,0,0,1],
+          [1,0,1,1,0,1,1,0,1,0,1],
+          [1,0,0,8,0,0,0,0,1,2,1],
+          [1,0,1,1,1,0,1,1,1,0,1],
+          [1,0,0,0,0,0,0,8,0,0,1],
+          [1,0,1,1,0,1,1,0,1,0,1],
+          [1,0,0,0,0,0,0,0,1,5,1],
+          [1,1,1,1,1,1,1,1,1,1,1]
         ]
       },
       {
@@ -363,12 +366,10 @@
           [1,0,1,5,1,0,1,1,1,0,1],[1,0,1,0,0,0,0,3,1,0,1],[1,0,1,1,1,0,1,1,1,0,1],
           [1,0,0,0,0,0,0,0,0,5,1],[1,1,1,1,1,1,1,1,1,1,1]
         ]
-      }
-    ];
-    const floorsDataMore = [
+      },
       {
         goal: '1F：メモから4桁の暗号を探し、端末に入力して2Fへ',
-        memoText: '【保安日誌 10/14】<br>今年のコードはランダムに変わる。<br>北の端末に入力してロックを解除しろ。',
+        memoText: '【保安日誌 10/14】<br>今年のコードは固定された。<br>北の端末に入力してロックを解除しろ。',
         spawn: { x: 1, z: 9 }, oniSpawn: { x: 9, z: 7 }, oniSpeed: 0.080,
         map: [
           [1,1,1,1,1,1,1,1,1,1,1],[1,7,0,0,0,1,4,0,4,11,1],[1,0,1,1,0,1,1,1,1,0,1],
@@ -390,7 +391,7 @@
       },
       {
         goal: '3F：「黄金の鍵」＋端末コードで非常口から脱出せよ！',
-        memoText: '【最終プロトコル】<br>① 北東の「黄金の鍵」を取れ。<br>② 端末にコードを入力しろ。<br>③ 非常警報が鳴る。暴走するヤツを振り切り非常口へ走れ！',
+        memoText: '【最終プロトコル】<br>① 北東にある「黄金の鍵」を取れ。<br>② 端末にコードを入力しろ。<br>③ 非常警報が鳴る。暴走するヤツを振り切り非常口へ走れ！',
         spawn: { x: 1, z: 9 }, oniSpawn: { x: 9, z: 3 }, oniSpeed: 0.096,
         map: [
           [1,1,1,1,1,9,1,1,1,1,1],[1,11,0,0,0,0,0,0,0,10,1],[1,1,1,0,1,4,1,0,1,1,1],
@@ -400,8 +401,6 @@
         ]
       }
     ];
-    // 全フロアデータを結合
-    floorsData.push(...floorsDataMore);
 
     let currentFloor = 0, floorGroup = new THREE.Group(); scene.add(floorGroup);
     let walls = [], wallMeshes = [], lockers = [], switches = [], gates = [], flickerLights = [];
@@ -409,19 +408,18 @@
 
     const floorProgress = {};
     function initFloorProgress() {
-  for (let i = 0; i < floorsData.length; i++) {
-    let pw = null, hint = '';
-    // 変更後：階ごとにパスワードを固定の数字に指定する
-    if (i === 2) {
-      pw = "5820"; // 1Fのパスワードを「5820」に固定
-      hint = `4桁のパスコードを入力（今年のコードは『${pw}』）`;
-    } else if (i === 4) {
-      pw = "9143"; // 3Fのパスワードを「9143」に固定
-      hint = `4桁のパスコードを入力（今年のコードは『${pw}』）`;
+      for (let i = 0; i < floorsData.length; i++) {
+        let pw = null, hint = '';
+        if (i === 2) {
+          pw = "5820"; // 1Fのパスワードを固定
+          hint = `4桁のパスコードを入力（今年のコードは『${pw}』）`;
+        } else if (i === 4) {
+          pw = "9143"; // 3Fのパスワードを固定
+          hint = `4桁のパスコードを入力（今年のコードは『${pw}』）`;
+        }
+        floorProgress[i] = { sw: [], gateOpen: false, pwOpen: false, hasKey: false, password: pw, passwordHint: hint };
+      }
     }
-    floorProgress[i] = { sw: [], gateOpen: false, pwOpen: false, hasKey: false, password: pw, passwordHint: hint };
-  }
-}
     initFloorProgress();
 
     const oniGroup = new THREE.Group();
@@ -596,7 +594,7 @@
       if (memoP) {
         if (prog.password) {
           if (idx === 2) {
-            memoP.innerHTML = `【保安日誌 10/14】<br>管理室のパスコードは毎回変わる。<br>今回のコードは『<b>${prog.password}</b>』。<br>北の端末に入力してロックを解除しろ。`;
+            memoP.innerHTML = `【保安日誌 10/14】<br>管理室のパスコードは固定された。<br>今回のコードは『<b>${prog.password}</b>』。<br>北の端末に入力してロックを解除しろ。`;
           } else if (idx === 4) {
             memoP.innerHTML = `【最終プロトコル】<br>① 北東にある「黄金の鍵」を取れ。<br>② 端末に緊急開放コード『<b>${prog.password}</b>』を入力しろ。<br>③ 非常警報が鳴ったら非常口へ走れ！`;
           }
