@@ -409,15 +409,19 @@
 
     const floorProgress = {};
     function initFloorProgress() {
-      for (let i = 0; i < floorsData.length; i++) {
-        let pw = null, hint = '';
-        if (i === 2 || i === 4) {
-          pw = String(Math.floor(1000 + Math.random() * 9000));
-          hint = `4桁のパスコードを入力（今年のコードは『${pw}』）`;
-        }
-        floorProgress[i] = { sw: [], gateOpen: false, pwOpen: false, hasKey: false, password: pw, passwordHint: hint };
-      }
+  for (let i = 0; i < floorsData.length; i++) {
+    let pw = null, hint = '';
+    // 変更後：階ごとにパスワードを固定の数字に指定する
+    if (i === 2) {
+      pw = "5820"; // 1Fのパスワードを「5820」に固定
+      hint = `4桁のパスコードを入力（今年のコードは『${pw}』）`;
+    } else if (i === 4) {
+      pw = "9143"; // 3Fのパスワードを「9143」に固定
+      hint = `4桁のパスコードを入力（今年のコードは『${pw}』）`;
     }
+    floorProgress[i] = { sw: [], gateOpen: false, pwOpen: false, hasKey: false, password: pw, passwordHint: hint };
+  }
+}
     initFloorProgress();
 
     const oniGroup = new THREE.Group();
